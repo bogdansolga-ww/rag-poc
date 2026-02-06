@@ -1,10 +1,19 @@
 import { openai } from "@ai-sdk/openai";
-import { embed } from "ai";
+import { embedMany } from "ai";
 
 export async function embedQuery(query: string): Promise<number[]> {
-  const { embedding } = await embed({
-    model: openai.embedding("text-embedding-3-small"),
-    value: query,
+  console.log("[embedQuery] Query:", query);
+  console.log("[embedQuery] API Key exists:", !!process.env.OPENAI_API_KEY);
+  console.log("[embedQuery] API Key prefix:", process.env.OPENAI_API_KEY?.substring(0, 10));
+
+  // Use embedMany with single value to avoid embed() API issues
+  const { embeddings } = await embedMany({
+    model: openai.embedding("text-embedding-3-small", {
+      apiKey: process.env.OPENAI_API_KEY,
+    }),
+    values: [query],
   });
-  return embedding;
+
+  console.log("[embedQuery] Embeddings generated:", embeddings.length);
+  return embeddings[0];
 }

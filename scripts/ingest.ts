@@ -179,7 +179,9 @@ async function main() {
       );
 
       const { embeddings } = await embedMany({
-        model: openai.embedding("text-embedding-3-small"),
+        model: openai.embedding("text-embedding-3-small", {
+          apiKey: process.env.OPENAI_API_KEY,
+        }),
         values: batchContents,
       });
 
