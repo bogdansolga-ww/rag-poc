@@ -1,5 +1,5 @@
 import { projectRepository } from "@/lib/repositories/project.repository";
 
-export async function getAllProjects() {
+export function getAllProjects() {
   return projectRepository.findAll();
 }

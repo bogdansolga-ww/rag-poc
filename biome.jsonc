@@ -9,39 +9,67 @@
       "src/lib/**/*.ts",
       "!**/*.min.js",
       "!.next",
-      "!node_modules"
+      "!node_modules",
+      "!build",
+      "!out"
     ]
   },
   "formatter": {
-    "lineWidth": 100,
+    "lineWidth": 120,
     "indentStyle": "space",
     "indentWidth": 2
   },
   "linter": {
     "rules": {
       "suspicious": {
-        "noConsole": "warn",
+        "noConsole": "error",
         "useAwait": "error",
-        "noExplicitAny": "warn"
+        "noImplicitAnyLet": "warn",
+        "noEvolvingTypes": "warn",
+        "noArrayIndexKey": "warn",
+        "noEmptyBlockStatements": "warn",
+        "noExplicitAny": "warn",
+        "noShadowRestrictedNames": "warn"
       },
       "style": {
-        "noNonNullAssertion": "off"
+        "noNestedTernary": "off",
+        "noNonNullAssertion": "off",
+        "useDefaultSwitchClause": "warn",
+        "useCollapsedElseIf": "warn",
+        "noParameterProperties": "warn"
       },
       "performance": {
-        "noNamespaceImport": "off"
+        "noNamespaceImport": "off",
+        "useTopLevelRegex": "off"
       },
       "complexity": {
         "noForEach": "off",
+        "noExcessiveCognitiveComplexity": "off",
         "noUselessConstructor": "error"
       },
       "correctness": {
         "noUnusedFunctionParameters": "warn"
+      },
+      "a11y": {
+        "noSvgWithoutTitle": "off",
+        "noStaticElementInteractions": "off",
+        "noLabelWithoutControl": "off"
       }
     }
   },
   "overrides": [
     {
       "includes": ["*.config.js", "*.config.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/lib/core/utils/logger.ts"],
       "linter": {
         "rules": {
           "suspicious": {

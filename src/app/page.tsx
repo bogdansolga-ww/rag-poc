@@ -3,6 +3,7 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { logger } from "@/lib/core/utils/logger";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -60,25 +61,22 @@ export default function ChatPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   /* ---- custom fetch that intercepts X-Sources header ---- */
-  const customFetch: typeof globalThis.fetch = useCallback(
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      const response = await globalThis.fetch(input, init);
+  const customFetch: typeof globalThis.fetch = useCallback(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const response = await globalThis.fetch(input, init);
 
-      const sourcesHeader = response.headers.get("X-Sources");
-      if (sourcesHeader) {
-        try {
-          pendingSourcesRef.current = JSON.parse(sourcesHeader) as Source[];
-        } catch {
-          pendingSourcesRef.current = null;
-        }
-      } else {
+    const sourcesHeader = response.headers.get("X-Sources");
+    if (sourcesHeader) {
+      try {
+        pendingSourcesRef.current = JSON.parse(sourcesHeader) as Source[];
+      } catch {
         pendingSourcesRef.current = null;
       }
+    } else {
+      pendingSourcesRef.current = null;
+    }
 
-      return response;
-    },
-    [],
-  );
+    return response;
+  }, []);
 
   /* ---- transport with dynamic body ---- */
   const transport = useMemo(
@@ -115,19 +113,18 @@ export default function ChatPage() {
         setProjects(data);
         setSelectedProjectIds(data.map((p) => p.id));
       })
-      .catch(console.error);
+      .catch((err) => logger.error("Failed to fetch projects", err));
   }, []);
 
   /* ---- auto-scroll ---- */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: messages triggers scroll on new messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   /* ---- handlers ---- */
   function toggleProject(id: string) {
-    setSelectedProjectIds((prev) =>
-      prev.includes(id) ? prev.filter((pid) => pid !== id) : [...prev, id],
-    );
+    setSelectedProjectIds((prev) => (prev.includes(id) ? prev.filter((pid) => pid !== id) : [...prev, id]));
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -147,9 +144,7 @@ export default function ChatPage() {
 
         {projects.length > 0 && (
           <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-3">
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
-              Projects
-            </p>
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-zinc-400">Projects</p>
             <div className="flex flex-wrap gap-3">
               {projects.map((project) => (
                 <label key={project.id} className="flex cursor-pointer items-center gap-2 text-sm">
@@ -160,9 +155,7 @@ export default function ChatPage() {
                     className="accent-blue-600"
                   />
                   <span>{project.name}</span>
-                  <span className="text-xs text-zinc-500">
-                    ({project.fileExtensions.join(", ")})
-                  </span>
+                  <span className="text-xs text-zinc-500">({project.fileExtensions.join(", ")})</span>
                 </label>
               ))}
             </div>
@@ -185,9 +178,7 @@ export default function ChatPage() {
             <div key={message.id} className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
               <div
                 className={`max-w-[85%] rounded-lg px-4 py-3 text-sm leading-relaxed ${
-                  isUser
-                    ? "bg-blue-600 text-white"
-                    : "border border-zinc-800 bg-zinc-900 text-zinc-100"
+                  isUser ? "bg-blue-600 text-white" : "border border-zinc-800 bg-zinc-900 text-zinc-100"
                 }`}
               >
                 {/* message text — render code blocks with monospace */}
@@ -221,9 +212,7 @@ export default function ChatPage() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={
-            selectedProjectIds.length === 0
-              ? "Select at least one project..."
-              : "Ask about your codebase..."
+            selectedProjectIds.length === 0 ? "Select at least one project..." : "Ask about your codebase..."
           }
           disabled={isLoading || selectedProjectIds.length === 0}
           className="flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-blue-600 disabled:opacity-50"
@@ -265,15 +254,13 @@ function SourcesList({ sources }: { sources: Source[] }) {
 
       {open && (
         <ul className="mt-2 space-y-1">
-          {sources.map((source, i) => (
-            <li key={i} className="flex items-center gap-2 text-xs text-zinc-400">
+          {sources.map((source) => (
+            <li key={source.filePath} className="flex items-center gap-2 text-xs text-zinc-400">
               <span className="shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 font-medium text-zinc-300">
                 {source.projectName}
               </span>
               <span className="truncate font-mono">{source.filePath}</span>
-              <span className="shrink-0 text-zinc-500">
-                {(source.similarity * 100).toFixed(1)}%
-              </span>
+              <span className="shrink-0 text-zinc-500">{(source.similarity * 100).toFixed(1)}%</span>
             </li>
           ))}
         </ul>

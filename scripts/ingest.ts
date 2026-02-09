@@ -5,6 +5,7 @@ import * as crypto from "node:crypto";
 import { openai } from "@ai-sdk/openai";
 import { embedMany } from "ai";
 
+import { AI_MODELS } from "@/lib/core/constants";
 import { pool } from "@/lib/core/db";
 import { logger } from "@/lib/core/utils/logger";
 import { projectRepository } from "@/lib/repositories/project.repository";
@@ -179,9 +180,7 @@ async function main() {
       );
 
       const { embeddings } = await embedMany({
-        model: openai.embedding("text-embedding-3-small", {
-          apiKey: process.env.OPENAI_API_KEY,
-        }),
+        model: openai.embedding(AI_MODELS.EMBEDDING),
         values: batchContents,
       });
 
