@@ -8,9 +8,7 @@ export async function embedQuery(query: string): Promise<number[]> {
 
   // Use embedMany with single value to avoid embed() API issues
   const { embeddings } = await embedMany({
-    model: openai.embedding("text-embedding-3-small", {
-      apiKey: process.env.OPENAI_API_KEY,
-    }),
+    model: openai.embedding("text-embedding-3-small"),
     values: [query],
   });
 

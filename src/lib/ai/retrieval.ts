@@ -1,5 +1,5 @@
-import { embedQuery } from "./embeddings";
 import { documentRepository } from "@/lib/repositories/document.repository";
+import { embedQuery } from "./embeddings";
 
 export interface RetrievalSource {
   project: string;

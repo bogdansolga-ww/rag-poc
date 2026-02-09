@@ -1,5 +1,5 @@
-import { readFileSync } from "fs";
-import { join } from "path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const promptCache = new Map<string, string>();
 const promptsDir = join(process.cwd(), "src/lib/config/prompts");
@@ -13,10 +13,7 @@ function getTemplate(name: string): string {
   return content;
 }
 
-export function loadPrompt(
-  name: string,
-  vars: Record<string, string>,
-): string {
+export function loadPrompt(name: string, vars: Record<string, string>): string {
   let template = getTemplate(name);
   for (const [key, value] of Object.entries(vars)) {
     template = template.replaceAll(`{{${key}}}`, value);

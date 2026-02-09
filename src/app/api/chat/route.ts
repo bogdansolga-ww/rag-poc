@@ -1,4 +1,4 @@
-import { extractUserQuery, buildChatStream } from "@/lib/services/chat.service";
+import { buildChatStream, extractUserQuery } from "@/lib/services/chat.service";
 
 export async function POST(request: Request) {
   const { messages, projectIds } = await request.json();

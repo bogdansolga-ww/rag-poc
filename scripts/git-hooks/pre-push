@@ -1,0 +1,267 @@
+#!/bin/bash
+
+# Pre-push hook
+# Runs type-check, lint, and architecture check in parallel before pushing
+# File size check is a warning only (does not block push)
+# Bypass with: git push --no-verify
+
+set -e
+
+echo "Running pre-push checks..."
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+# Function to print colored output
+print_error() {
+    echo -e "${RED}x $1${NC}"
+}
+
+print_success() {
+    echo -e "${GREEN}v $1${NC}"
+}
+
+print_warning() {
+    echo -e "${YELLOW}! $1${NC}"
+}
+
+print_info() {
+    echo -e "${BLUE}i $1${NC}"
+}
+
+# Create temporary files for capturing output
+TYPE_CHECK_LOG=$(mktemp)
+LINT_LOG=$(mktemp)
+FILE_SIZE_LOG=$(mktemp)
+ARCH_LOG=$(mktemp)
+REFS_FILE=$(mktemp)
+
+# Cleanup function
+cleanup() {
+    rm -f "$TYPE_CHECK_LOG" "$LINT_LOG" "$FILE_SIZE_LOG" "$ARCH_LOG" "$REFS_FILE"
+}
+trap cleanup EXIT
+
+# Track exit codes
+TYPE_CHECK_EXIT_CODE=0
+LINT_EXIT_CODE=0
+FILE_SIZE_EXIT_CODE=0
+ARCH_EXIT_CODE=0
+
+# File size thresholds (in lines)
+COMPONENT_CRITICAL=400    # .tsx files
+SERVICE_CRITICAL=500      # .service.ts files
+UTILITY_CRITICAL=300      # other .ts files
+
+# Check if running in CI environment
+if [ -n "$CI" ] || [ -n "$GITHUB_ACTIONS" ] || [ -n "$GITLAB_CI" ] || [ -n "$JENKINS_URL" ]; then
+    print_warning "Detected CI environment - skipping pre-push hook"
+    exit 0
+fi
+
+# Save stdin (refs being pushed) to temp file for file size check
+cat > "$REFS_FILE"
+
+echo ""
+print_info "Running all checks in parallel..."
+echo "----------------------------------------"
+echo ""
+
+# Run type-check in background
+{
+    echo "[Type Check] Starting..."
+    if bun run type-check > "$TYPE_CHECK_LOG" 2>&1; then
+        echo "[Type Check] v Passed"
+    else
+        echo "[Type Check] x Failed"
+        exit 1
+    fi
+} &
+TYPE_CHECK_PID=$!
+
+# Run lint in background
+{
+    echo "[Lint] Starting..."
+    if bun run lint > "$LINT_LOG" 2>&1; then
+        echo "[Lint] v Passed"
+    else
+        echo "[Lint] x Failed"
+        exit 1
+    fi
+} &
+LINT_PID=$!
+
+# Run file size check in background (checks ALL files changed in branch vs master)
+{
+    echo "[File Size] Starting..."
+    VIOLATIONS=0
+
+    # Always check all files changed since branch diverged from master
+    MERGE_BASE=$(git merge-base origin/master HEAD 2>/dev/null || git merge-base master HEAD 2>/dev/null || echo "")
+    if [ -n "$MERGE_BASE" ]; then
+        FILES=$(git diff --name-only "$MERGE_BASE" HEAD 2>/dev/null || echo "")
+    else
+        # Fallback: check all tracked .ts/.tsx files
+        FILES=$(git ls-files '*.ts' '*.tsx' 2>/dev/null || echo "")
+    fi
+
+    # Check each .ts/.tsx file
+    for file in $FILES; do
+        # Skip if file doesn't exist (deleted) or not a TS file
+        if [ ! -f "$file" ]; then
+            continue
+        fi
+        if [[ ! "$file" =~ \.(ts|tsx)$ ]]; then
+            continue
+        fi
+
+        lines=$(wc -l < "$file")
+        filename=$(basename "$file")
+
+        # Determine threshold based on file type
+        if [[ "$filename" == *.service.ts ]]; then
+            threshold=$SERVICE_CRITICAL
+            type="service"
+        elif [[ "$filename" == *.tsx ]]; then
+            threshold=$COMPONENT_CRITICAL
+            type="component"
+        else
+            threshold=$UTILITY_CRITICAL
+            type="utility"
+        fi
+
+        # Check if file exceeds threshold
+        if [ "$lines" -gt "$threshold" ]; then
+            echo "$file: $lines lines ($type, threshold: $threshold)" >> "$FILE_SIZE_LOG"
+            VIOLATIONS=$((VIOLATIONS + 1))
+        fi
+    done
+
+    if [ "$VIOLATIONS" -eq 0 ]; then
+        echo "[File Size] v Passed"
+        exit 0
+    else
+        echo "[File Size] ! Warning ($VIOLATIONS files exceed thresholds):"
+        echo ""
+        cat "$FILE_SIZE_LOG" | while read line; do
+            echo "    $line"
+        done
+        echo ""
+        exit 0  # Warning only - does not block push
+    fi
+} &
+FILE_SIZE_PID=$!
+
+# Run architecture hierarchy check in background (BLOCKS push on violations)
+{
+    echo "[Architecture] Starting..."
+    if ./scripts/validate/architecture.sh > "$ARCH_LOG" 2>&1; then
+        echo "[Architecture] v Passed"
+        exit 0
+    else
+        echo "[Architecture] x Failed (violations found)"
+        exit 1  # BLOCKS push on violations
+    fi
+} &
+ARCH_PID=$!
+
+# Wait for type-check
+if wait $TYPE_CHECK_PID; then
+    TYPE_CHECK_EXIT_CODE=0
+else
+    TYPE_CHECK_EXIT_CODE=1
+fi
+
+# Wait for lint
+if wait $LINT_PID; then
+    LINT_EXIT_CODE=0
+else
+    LINT_EXIT_CODE=1
+fi
+
+# Wait for file size check
+wait $FILE_SIZE_PID
+FILE_SIZE_EXIT_CODE=$?
+
+# Wait for architecture check
+if wait $ARCH_PID; then
+    ARCH_EXIT_CODE=0
+else
+    ARCH_EXIT_CODE=1
+fi
+
+echo ""
+echo "----------------------------------------"
+echo ""
+
+# Display results
+echo "Check Results:"
+echo ""
+
+if [ $TYPE_CHECK_EXIT_CODE -eq 0 ]; then
+    print_success "Type Check: Passed"
+else
+    print_error "Type Check: Failed"
+    echo ""
+    echo "  Last 20 lines of type-check output:"
+    tail -20 "$TYPE_CHECK_LOG" | sed 's/^/  /'
+fi
+
+echo ""
+
+if [ $LINT_EXIT_CODE -eq 0 ]; then
+    print_success "Lint: Passed"
+else
+    print_error "Lint: Failed"
+    echo ""
+    echo "  Last 20 lines of lint output:"
+    tail -20 "$LINT_LOG" | sed 's/^/  /'
+fi
+
+echo ""
+
+# File size check (warning only, does not block push)
+if [ $FILE_SIZE_EXIT_CODE -eq 0 ]; then
+    print_success "File Size: Passed"
+else
+    print_warning "File Size: Warning (files exceed recommended size)"
+    echo ""
+    echo "  Files exceeding thresholds:"
+    cat "$FILE_SIZE_LOG" | sed 's/^/  /' 2>/dev/null || true
+fi
+
+echo ""
+
+# Architecture check (BLOCKS push on violations)
+if [ $ARCH_EXIT_CODE -eq 0 ]; then
+    print_success "Architecture: Passed"
+else
+    print_error "Architecture: Failed (hierarchy violations found)"
+    echo ""
+    grep -v "^Checking\|^---\|^$\|Required\|Pages can\|API routes\|Services can" "$ARCH_LOG" 2>/dev/null | head -10 | sed 's/^/  /'
+fi
+
+echo ""
+echo "----------------------------------------"
+
+# Check if any checks failed
+if [ $TYPE_CHECK_EXIT_CODE -ne 0 ] || [ $LINT_EXIT_CODE -ne 0 ] || [ $ARCH_EXIT_CODE -ne 0 ]; then
+    echo ""
+    print_error "Pre-push checks failed!"
+    echo ""
+    echo "Fix the failing checks before pushing, or use:"
+    echo "  git push --no-verify"
+    echo ""
+    exit 1
+else
+    echo ""
+    print_success "All pre-push checks passed!"
+    echo ""
+    echo "Safe to push!"
+    echo ""
+    exit 0
+fi

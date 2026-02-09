@@ -13,22 +13,15 @@ export function extractUserQuery(messages: Message[]): string | null {
   const lastUserMessage = messages.findLast((m) => m.role === "user");
   if (!lastUserMessage) return null;
 
-  const query =
-    lastUserMessage.parts?.[0]?.text || lastUserMessage.content || "";
+  const query = lastUserMessage.parts?.[0]?.text || lastUserMessage.content || "";
   return query || null;
 }
 
-export async function buildChatStream(
-  messages: Message[],
-  projectIds: number[],
-) {
+export async function buildChatStream(messages: Message[], projectIds: number[]) {
   const userQuery = extractUserQuery(messages);
   if (!userQuery) throw new Error("No user query found");
 
-  const { context, sources } = await retrieveContext(
-    userQuery,
-    projectIds ?? [],
-  );
+  const { context, sources } = await retrieveContext(userQuery, projectIds ?? []);
 
   const systemPrompt = loadPrompt("chat-system", { context });
 

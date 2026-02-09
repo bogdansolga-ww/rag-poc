@@ -1,11 +1,15 @@
-import { eq, inArray, and, sql, notInArray } from "drizzle-orm";
-import { documents, projects, type Document, type NewDocument } from "@/lib/core/db/schema";
+import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { db } from "@/lib/core/db";
+import { type Document, documents, type NewDocument, projects } from "@/lib/core/db/schema";
 import { AbstractBaseRepository } from "./base.repository";
 
 export class DocumentRepository extends AbstractBaseRepository<Document, NewDocument> {
-  protected getTable() { return documents; }
-  protected getIdColumn() { return documents.id; }
+  protected getTable() {
+    return documents;
+  }
+  protected getIdColumn() {
+    return documents.id;
+  }
 
   async findByProjectAndPath(projectId: number, filePath: string) {
     const [result] = await db
@@ -46,7 +50,9 @@ export class DocumentRepository extends AbstractBaseRepository<Document, NewDocu
         filePath: documents.filePath,
         content: documents.content,
         language: documents.language,
-        similarity: sql<number>`1 - (${documents.embedding} <=> ${embeddingStr}::vector)`.as("similarity"),
+        similarity: sql<number>`1 - (${documents.embedding} <=> ${embeddingStr}::vector)`.as(
+          "similarity",
+        ),
       })
       .from(documents)
       .innerJoin(projects, eq(documents.projectId, projects.id))
@@ -65,15 +71,15 @@ export class DocumentRepository extends AbstractBaseRepository<Document, NewDocu
     await db
       .delete(documents)
       .where(
-        and(
-          eq(documents.projectId, projectId),
-          notInArray(documents.filePath, currentFilePaths),
-        ),
+        and(eq(documents.projectId, projectId), notInArray(documents.filePath, currentFilePaths)),
       );
   }
 
   async findByProject(projectId: number): Promise<Document[]> {
-    return await db.select().from(documents).where(eq(documents.projectId, projectId)) as Document[];
+    return (await db
+      .select()
+      .from(documents)
+      .where(eq(documents.projectId, projectId))) as Document[];
   }
 }
 

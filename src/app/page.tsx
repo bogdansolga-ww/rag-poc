@@ -2,14 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import {
-  useState,
-  useEffect,
-  useRef,
-  useCallback,
-  useMemo,
-  type FormEvent,
-} from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -99,7 +92,7 @@ export default function ChatPage() {
   );
 
   /* ---- useChat (AI SDK v6) ---- */
-  const { messages, sendMessage, status, setMessages } = useChat({
+  const { messages, sendMessage, status } = useChat({
     transport,
     onFinish({ message }) {
       if (pendingSourcesRef.current && message.role === "assistant") {
@@ -150,9 +143,7 @@ export default function ChatPage() {
     <div className="mx-auto flex h-screen max-w-4xl flex-col p-4">
       {/* ---- Header / Project Selector ---- */}
       <header className="mb-4 shrink-0">
-        <h1 className="mb-3 text-xl font-semibold tracking-tight">
-          RAG POC — Codebase Query
-        </h1>
+        <h1 className="mb-3 text-xl font-semibold tracking-tight">RAG POC — Codebase Query</h1>
 
         {projects.length > 0 && (
           <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-3">
@@ -161,10 +152,7 @@ export default function ChatPage() {
             </p>
             <div className="flex flex-wrap gap-3">
               {projects.map((project) => (
-                <label
-                  key={project.id}
-                  className="flex cursor-pointer items-center gap-2 text-sm"
-                >
+                <label key={project.id} className="flex cursor-pointer items-center gap-2 text-sm">
                   <input
                     type="checkbox"
                     checked={selectedProjectIds.includes(project.id)}
@@ -185,9 +173,7 @@ export default function ChatPage() {
       {/* ---- Messages ---- */}
       <div className="flex-1 space-y-4 overflow-y-auto pr-2">
         {messages.length === 0 && (
-          <p className="pt-20 text-center text-zinc-500">
-            Ask a question about your codebase.
-          </p>
+          <p className="pt-20 text-center text-zinc-500">Ask a question about your codebase.</p>
         )}
 
         {messages.map((message) => {
@@ -196,10 +182,7 @@ export default function ChatPage() {
           const sources = sourcesMap[message.id];
 
           return (
-            <div
-              key={message.id}
-              className={`flex ${isUser ? "justify-end" : "justify-start"}`}
-            >
+            <div key={message.id} className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
               <div
                 className={`max-w-[85%] rounded-lg px-4 py-3 text-sm leading-relaxed ${
                   isUser
@@ -213,9 +196,7 @@ export default function ChatPage() {
                 </div>
 
                 {/* sources (assistant only) */}
-                {!isUser && sources && sources.length > 0 && (
-                  <SourcesList sources={sources} />
-                )}
+                {!isUser && sources && sources.length > 0 && <SourcesList sources={sources} />}
               </div>
             </div>
           );
@@ -234,10 +215,7 @@ export default function ChatPage() {
       </div>
 
       {/* ---- Input ---- */}
-      <form
-        onSubmit={handleSubmit}
-        className="mt-4 flex shrink-0 gap-2"
-      >
+      <form onSubmit={handleSubmit} className="mt-4 flex shrink-0 gap-2">
         <input
           type="text"
           value={input}
@@ -276,7 +254,10 @@ function SourcesList({ sources }: { sources: Source[] }) {
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-300"
       >
-        <span className="transition-transform" style={{ display: "inline-block", transform: open ? "rotate(90deg)" : "rotate(0deg)" }}>
+        <span
+          className="transition-transform"
+          style={{ display: "inline-block", transform: open ? "rotate(90deg)" : "rotate(0deg)" }}
+        >
           &#9654;
         </span>
         {sources.length} source{sources.length !== 1 ? "s" : ""}
@@ -285,10 +266,7 @@ function SourcesList({ sources }: { sources: Source[] }) {
       {open && (
         <ul className="mt-2 space-y-1">
           {sources.map((source, i) => (
-            <li
-              key={i}
-              className="flex items-center gap-2 text-xs text-zinc-400"
-            >
+            <li key={i} className="flex items-center gap-2 text-xs text-zinc-400">
               <span className="shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 font-medium text-zinc-300">
                 {source.projectName}
               </span>
