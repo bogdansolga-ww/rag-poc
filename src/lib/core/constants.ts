@@ -1,3 +1,8 @@
+export const AI_MODELS = {
+  EMBEDDING: "text-embedding-3-small",
+  CHAT: "gpt-4.1",
+} as const;
+
 export const DB_POOL = {
   MIN_CONNECTIONS: 2,
   MAX_CONNECTIONS_DEV: 3,

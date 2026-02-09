@@ -1,5 +1,6 @@
 import { openai } from "@ai-sdk/openai";
 import { embedMany } from "ai";
+import { AI_MODELS } from "@/lib/core/constants";
 
 export async function embedQuery(query: string): Promise<number[]> {
   console.log("[embedQuery] Query:", query);
@@ -8,7 +9,7 @@ export async function embedQuery(query: string): Promise<number[]> {
 
   // Use embedMany with single value to avoid embed() API issues
   const { embeddings } = await embedMany({
-    model: openai.embedding("text-embedding-3-small"),
+    model: openai.embedding(AI_MODELS.EMBEDDING),
     values: [query],
   });
 

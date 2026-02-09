@@ -2,6 +2,7 @@ import { openai } from "@ai-sdk/openai";
 import { streamText } from "ai";
 import { retrieveContext } from "@/lib/ai/retrieval";
 import { loadPrompt } from "@/lib/config/prompts";
+import { AI_MODELS } from "@/lib/core/constants";
 
 interface Message {
   role: string;
@@ -31,7 +32,7 @@ export async function buildChatStream(messages: Message[], projectIds: number[])
   }));
 
   const result = streamText({
-    model: openai(process.env.USED_LLM || "gpt-4.1"),
+    model: openai(process.env.USED_LLM || AI_MODELS.CHAT),
     system: systemPrompt,
     messages: transformedMessages,
   });

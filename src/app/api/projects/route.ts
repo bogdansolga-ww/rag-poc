@@ -1,6 +1,6 @@
-import { projectRepository } from "@/lib/repositories/project.repository";
+import { getAllProjects } from "@/lib/services/project.service";
 
 export async function GET() {
-  const projects = await projectRepository.findAll();
+  const projects = await getAllProjects();
   return Response.json(projects);
 }
