@@ -6,3 +6,5 @@ dist
 build
 drizzle/meta
 *.tsbuildinfo
+
+.idea

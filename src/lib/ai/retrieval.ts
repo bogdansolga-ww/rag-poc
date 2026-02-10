@@ -12,11 +12,7 @@ export interface RetrievalResult {
   sources: RetrievalSource[];
 }
 
-export async function retrieveContext(
-  query: string,
-  projectIds: number[],
-  limit = 10,
-): Promise<RetrievalResult> {
+export async function retrieveContext(query: string, projectIds: number[], limit = 10): Promise<RetrievalResult> {
   const embedding = await embedQuery(query);
   const results = await documentRepository.findSimilar(embedding, projectIds, limit);
 
@@ -26,9 +22,7 @@ export async function retrieveContext(
     similarity: r.similarity,
   }));
 
-  const context = results
-    .map((r) => `--- ${r.projectName}: ${r.filePath} ---\n${r.content}`)
-    .join("\n\n");
+  const context = results.map((r) => `--- ${r.projectName}: ${r.filePath} ---\n${r.content}`).join("\n\n");
 
   return { context, sources };
 }

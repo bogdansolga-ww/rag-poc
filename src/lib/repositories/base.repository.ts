@@ -29,11 +29,7 @@ export abstract class AbstractBaseRepository<
   }
 
   async findById(id: ID): Promise<Optional<Entity>> {
-    const [result] = await db
-      .select()
-      .from(this.getTable())
-      .where(eq(this.getIdColumn(), id))
-      .limit(1);
+    const [result] = await db.select().from(this.getTable()).where(eq(this.getIdColumn(), id)).limit(1);
     return Optional.of(result as Entity);
   }
 
